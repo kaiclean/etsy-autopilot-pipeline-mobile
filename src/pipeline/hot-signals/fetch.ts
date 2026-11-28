@@ -1,5 +1,6 @@
 import type { HotCollectOptions } from "./types";
 import { etsyRequest } from "@/adapters/etsy/transport";
+import { assertAllowedEtsyFetch } from "@/lib/etsy-host-guard";
 
 export const HOT_USER_AGENT = "EtsyAutopilotHotSignals/1.0";
 export const AMAZON_POD_PAGES = [
@@ -104,6 +105,7 @@ export function createHotFetcher(deps: FetchDeps = {}) {
   }
 
   async function request(url: URL, init: RequestInit, log: Log): Promise<string> {
+    assertAllowedEtsyFetch(url);
     await waitForHost(url.hostname);
     const controller = new AbortController();
     const timer = setTimeout(() => controller.abort(), deps.timeoutMs ?? 8000);
