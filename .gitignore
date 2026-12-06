@@ -48,3 +48,8 @@ next-env.d.ts
 !.env.brain.example
 .venv-brain/
 __pycache__/
+
+# private business data: never commit (public repository)
+/uploads/
+/data/omnibrain/
+business-plan*.md

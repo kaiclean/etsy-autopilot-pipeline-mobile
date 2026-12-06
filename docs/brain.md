@@ -3,7 +3,7 @@
 The OmniGram second-brain dashboard, merged into Autopilot. It used to be the standalone `omnigram-brain` service.
 
 - **Pages:** `/brain` (overview), `graph`, `ideas` (approval queue), `reels`, `insights`, `timeline`, `search`, `note/...`. They share Autopilot's login (`ea_session`).
-- **Vault:** markdown in `data/omnibrain/vault`, thumbnails in `data/omnibrain/thumbs`. Refresh both with `scripts/brain/sync-vault.sh [--push]`. Override the paths with `BRAIN_VAULT_DIR` and `BRAIN_THUMBS_DIR`.
+- **Vault:** new notes live in the `brain_vault_notes` table (see [BRAIN_DAILY.md](BRAIN_DAILY.md)). An optional private file vault overlays them: markdown in `data/omnibrain/vault`, thumbnails in `data/omnibrain/thumbs`. Both folders are git-ignored because this repository is public; copy a local vault in with `scripts/brain/sync-vault.sh`. Override the paths with `BRAIN_VAULT_DIR` and `BRAIN_THUMBS_DIR`. Tests use the synthetic vault in `tests/fixtures/brain-vault`.
 - **Thumbnails:** served by `/api/brain/thumb/<code>`. The URL has no file extension, so `proxy.ts` session-checks it, and the route checks the session again.
 - **Decisions:** stored in the `brain_decisions` table (migration `0024`, additive). The latest row per idea wins.
 - **Approve flow:**

@@ -1,6 +1,6 @@
 # Twice-daily saved-Reel analysis
 
-The Brain dashboard originally displayed a bundled copy of an external vault. Its old documentation referred to `/workspace/omnigram/process.py` and an automatic Git push, but that analyser and its scheduler were not in this repository. The historical snapshot contains 114 items: 23 summarised, 84 transcribed, six without video and one metadata-only. Its latest `date_processed` is October 19, 2026. These dates establish when the snapshot last changed; they do not establish the cause or status of the old machine.
+The Brain dashboard originally displayed a bundled copy of an external vault. Its old documentation referred to `/workspace/omnigram/process.py` and an automatic Git push, but that analyser and its scheduler were not in this repository. The historical snapshot contained 114 items, last processed on October 19, 2026. It was removed from the repository in v0.1.0 because the repository is public; `data/omnibrain/` is now git-ignored and only read when a private local copy exists (or `BRAIN_VAULT_DIR` points at one).
 
 The new worker reads your authenticated Instagram saved-video feed, downloads bounded video files, extracts four actual frames with FFmpeg, transcribes audio locally with faster-whisper, and asks an installed local Ollama vision model for evidence-based summaries and original ideas. Product, SaaS, other project and content ideas stay distinct. Nothing here builds software or activates Etsy listings automatically. Product proposals still need a real deliverable, original direction and the existing review/publish gates.
 
@@ -97,7 +97,7 @@ An hourly check covers the latest due slot if it was missed or failed. Once that
 
 `/brain` and `/brain/reels` show worker telemetry: not connected, running, failed, stalled (>3h) or overdue (>14h since success), with counters and the latest successful check. The authenticated `/api/brain/status` includes this telemetry. Failure logs contain stage codes, not session cookies, model response bodies or service credentials. Retain a bounded local log history.
 
-Uninstall preserves sessions, outbox, notes, checkpoints and logs. The original `sync-vault.sh` remains available for historical manual file imports; the new daily worker never resets a Git checkout or pushes to `main`.
+Uninstall preserves sessions, outbox, notes, checkpoints and logs. `sync-vault.sh` copies a private vault into the git-ignored `data/omnibrain/` for local use; it no longer commits or pushes. The daily worker never resets a Git checkout or pushes to `main`.
 
 ## Verification
 

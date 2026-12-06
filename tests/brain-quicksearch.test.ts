@@ -14,7 +14,7 @@ describe("clip", () => {
 });
 
 describe("quick search", () => {
-  const docs: QDoc[] = searchIndex(parseVault(path.join(__dirname, "..", "data", "omnibrain", "vault"))).map((d) => ({ ...d }));
+  const docs: QDoc[] = searchIndex(parseVault(path.join(__dirname, "fixtures", "brain-vault"))).map((d) => ({ ...d }));
   it("finds etsy notes and ranks title hits first", () => {
     const hits = rank(docs, "etsy");
     expect(hits.length).toBeGreaterThan(0);

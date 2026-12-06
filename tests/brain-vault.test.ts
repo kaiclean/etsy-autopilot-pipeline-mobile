@@ -1,7 +1,7 @@
 import { describe, it, expect } from "vitest";
 import path from "path";
 import { parseFrontMatter, parseVault, buildResolver, wikilinksToMarkdown, graphData, sectionOf } from "@/lib/brain/vault";
-const v = parseVault(path.join(__dirname, "..", "data", "omnibrain", "vault"));
+const v = parseVault(path.join(__dirname, "fixtures", "brain-vault"));
 describe("frontmatter", () => {
   it("parses scalar, numeric and array values used by the vault", () => {
     const raw = `---
