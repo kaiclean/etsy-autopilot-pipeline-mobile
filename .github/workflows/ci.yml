@@ -32,3 +32,20 @@ jobs:
       - run: npm test
       - run: python3 -m unittest discover -s scripts/brain -p 'test_*.py'
       - run: npm run etsy:contract:check
+      - run: npm run build
+
+  secret-scan:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      GITLEAKS_VERSION: 8.21.2
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          fetch-depth: 0
+      - name: Install gitleaks
+        run: |
+          curl -sSfL -o gitleaks.tgz "https://github.com/gitleaks/gitleaks/releases/download/v${GITLEAKS_VERSION}/gitleaks_${GITLEAKS_VERSION}_linux_x64.tar.gz"
+          tar -xzf gitleaks.tgz gitleaks
+      - name: Scan full history for secrets
+        run: ./gitleaks git . --no-banner --redact --log-opts="--all"
