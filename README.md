@@ -1,5 +1,14 @@
 # Etsy Autopilot
 
+[![Application checks](https://github.com/kaiclean/etsy-autopilot-pipeline-mobile/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/kaiclean/etsy-autopilot-pipeline-mobile/actions/workflows/ci.yml)
+[![CodeQL](https://github.com/kaiclean/etsy-autopilot-pipeline-mobile/actions/workflows/codeql.yml/badge.svg?branch=main)](https://github.com/kaiclean/etsy-autopilot-pipeline-mobile/actions/workflows/codeql.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
+![Node 22.12+](https://img.shields.io/badge/node-%3E%3D22.12-339933)
+
+A self-hosted, mobile-first dashboard that drafts Etsy listings with AI and keeps a human approval step before anything is published. It is built for one seller and runs in a no-keys **demo mode** out of the box.
+
+**Why:** running a small print-on-demand and digital-download shop means repeating the same research, design, copywriting, fee math and order checks every day. This project automates the repetitive parts and leaves the decisions (what to publish, at what price) to the seller.
+
 Command center for Kai's Etsy shop ("Designed by Kai", Switzerland, CHF), which sells AI-designed digital downloads and print-on-demand (POD) products. It runs a six-stage pipeline (research → design → listing → **your approval** → publish → orders → analytics) on a schedule. You control all of it from a mobile-first, installable dark-mode PWA that also works on desktop.
 
 **Free hybrid deployment:** run the dashboard on Netlify and the scheduled pipeline on an existing Mac with `AUTOPILOT_EXECUTION=box` and `FREE_ONLY_MODE=true`. See [the complete setup and migration guide](docs/FREE_HOSTING.md). Jobs are persisted before the web request returns; the Mac executes them without an inbound home port. Free-tier quotas and provider subscriptions must be checked separately.
@@ -9,6 +18,39 @@ Everything runs out of the box in **demo mode**: seeded demo data (flagged `is_d
 - **Stack:** Next.js 16 (App Router, Turbopack), TypeScript, Tailwind v4, shadcn/ui (Base UI), Drizzle ORM, Postgres (Neon in production, embedded PGlite locally), Recharts, Vitest.
 - **Realtime:** Server-Sent Events (`/api/events`) with automatic fallback to 10s polling (`/api/events/poll`). New orders and items awaiting approval raise toasts and web notifications.
 - **Safety:** password-protected dashboard, a kill switch that pauses all automation, per-stage pause, daily and monthly AI spend caps, and dry-run publishing by default. Nothing is published without approval in the queue.
+
+| Home (mobile) | Approval queue | Pipeline |
+| --- | --- | --- |
+| ![Home screen in demo mode](docs/screenshots/home-mobile.png) | ![Approval queue in demo mode](docs/screenshots/queue-mobile.png) | ![Pipeline stages in demo mode](docs/screenshots/pipeline-mobile.png) |
+
+![Desktop pipeline view in demo mode](docs/screenshots/pipeline-desktop.png)
+
+*Screenshots are from local demo mode (`npm run dev`, no keys). Every order, revenue, view and listing figure in them is seeded demo data, not shop results.*
+
+## Status and limits
+
+**Stage:** v0.1.0, a personal single-operator project under active development. No hosted public demo; the production dashboard is password-protected.
+
+| Works today | Demo, mock or dry-run | Known gaps |
+| --- | --- | --- |
+| Demo mode end to end with no keys: seeded data, mock image/text providers, dry-run Etsy and Printify adapters | Seeded demo rows (`is_demo`) are hidden once live credentials are set | No claim about sales or revenue is made here; analytics only show what Etsy actually reports |
+| Etsy Open API v3 drafts, images, files and receipts, and Printify product creation, once credentials are configured | `PUBLISH_MODE=dry-run` is the default; live writes must be armed in Connections → Go live | Etsy's "How it's made" AI disclosure field, buyer messages and Ads have no API ([manual steps](#what-still-needs-a-human)) |
+| Fee engine, price ladder, listing validator and quality gates, covered by the Vitest suite in `tests/` | Etsy demand data comes from an operator CSV or a labelled fixture (no scraping) | Gelato order creation and the Shopify marketplace adapter are dry-run only |
+| Free hybrid hosting: Netlify dashboard plus a Mac/Linux worker | The Brain (`/brain`) shows only notes ingested into your own database; the repository ships no private vault | One server process is assumed; background runs are not a durable queue |
+
+```mermaid
+flowchart LR
+  subgraph Pipeline
+    R[Research] --> D[Design] --> L[Listing] --> Q{{Human approval}} --> P[Publish] --> O[Orders] --> A[Analytics]
+  end
+  UI[PWA dashboard] <-->|SSE / server actions| Pipeline
+  Cron[GitHub Actions cron or box worker] --> Pipeline
+  D -.-> IMG[(Image providers)]
+  L -.-> LLM[(LLM provider)]
+  P -.-> ETSY[(Etsy API)]
+  P -.-> POD[(Printify)]
+  Pipeline --> DB[(Postgres: Neon or PGlite)]
+```
 
 ---
 
@@ -38,7 +80,7 @@ Try the whole loop:
 | `npm run dev` | Dev server on port 4317 |
 | `npm run build && npm start` | Production build and server (port 4317) |
 | `npm test` | Vitest: fee math, listing validator, auth, end-to-end mock pipeline |
-| `npm run lint` / `npm run typecheck` | ESLint / TypeScript |
+| `npm run lint` / `npm run typecheck` | ESLint / TypeScript (run `npx next typegen` once first; it generates route types) |
 | `npm run etsy:types` / `npm run etsy:contract:check` | Generate Etsy declarations from the reviewed snapshot / check reproducibility |
 | `npm run db:generate` | Generate a new SQL migration after editing `src/db/schema.ts` |
 | `npm run db:seed` | Wipe and reseed **demo** rows only (`is_demo = true`) |
@@ -57,7 +99,7 @@ src/
   lib/fees.ts             Etsy fee engine for a Swiss seller (see "Fee math")
   lib/listing-validator.ts  Etsy title/tag limits, trademark blocklist, required disclosures
   lib/disclosures.ts      AI-use + production-partner disclosure text appended to every description
-  lib/niches.ts           The 5 niches from the business plan: seeds, style prompts, product mix, price bands
+  lib/niches.ts           The 5 niches: seeds, style prompts, product mix, price bands
   adapters/
     image/                ImageProvider: mock | higgsfield | openai | replicate | runpod
     llm/                  LLMProvider: mock (templates) | openai
@@ -85,9 +127,9 @@ On the long-running Railway/Node server, `/api/cron/daily` and `/api/cron/orders
 | Orders | Etsy `getShopReceipts`, Printify order status | Simulated receipts, fulfillment advances each sync |
 | Analytics | Available Etsy listing counters, rollups, ads budget booking. Missing metrics stay unknown, not fresh zeros. | Demo-only simulated view growth |
 
-### Fee math (business plan §6)
+### Fee math
 
-`src/lib/fees.ts` uses USD 0.20 listing fee (at 0.8278 CHF/USD), 6.5% transaction, 4% + CHF 0.50 processing, 8.1% VAT on those fees, and an optional 15% Offsite Ads fee. POD base and shipping cost are subtracted too. Rounding happens only at the output, so results reconcile with the plan:
+`src/lib/fees.ts` uses USD 0.20 listing fee (at 0.8278 CHF/USD), 6.5% transaction, 4% + CHF 0.50 processing, 8.1% VAT on those fees, and an optional 15% Offsite Ads fee. POD base and shipping cost are subtracted too. Rounding happens only at the output. Worked examples (computed by `tests/fees.test.ts`, not sales data):
 
 - A digital download at CHF 8.00 nets **CHF 6.37** (79.7%), or **CHF 5.17** if the sale is attributed to Offsite Ads.
 - A POD A3 poster at CHF 29.00 (Printful USD 10.90 + 4.99) nets **CHF 11.84** (40.8%), or **CHF 7.49** with Offsite Ads.
@@ -309,7 +351,7 @@ The script reads `DATABASE_URL` and the storage variables above. It does not add
 
 ## What still needs a human
 
-These can't be automated through Etsy's APIs today, per the business plan §7:
+These can't be automated through Etsy's APIs today:
 
 - **The per-listing "How it's made" / AI-tools disclosure field.** The API doesn't expose it (etsy/open-api discussion #1630). After a draft exists, open it in Shop Manager and set the field. Activation in this app is separate: verify the delivery file, then click Activate on that listing. The disclosure *text* is added to every description automatically.
 - **Digital file check.** Open the real PNG (not the gallery preview). Products → Read delivery file stores the filename, pixel size, bytes and hash. **I opened this file** records that you did. Activate stays disabled until both exist, and it is refused while the image provider is the mock placeholder.
@@ -325,6 +367,15 @@ These can't be automated through Etsy's APIs today, per the business plan §7:
 - Server actions re-check the session.
 - Production refuses to start a session if `DASHBOARD_PASSWORD` or `AUTH_SECRET` is missing.
 - In live mode, rows flagged `is_demo` are hidden everywhere. `npm run db:seed` touches only those rows.
+
+See [SECURITY.md](SECURITY.md) to report a vulnerability privately.
+
+## Contributing, changelog and license
+
+- [CONTRIBUTING.md](CONTRIBUTING.md): local setup, the checks CI runs, and pull request rules.
+- [CHANGELOG.md](CHANGELOG.md): release notes, starting with v0.1.0.
+- More docs: [free hosting](docs/FREE_HOSTING.md), [Brain](docs/brain.md), [daily Reel analysis](docs/BRAIN_DAILY.md), [multi-marketplace design](docs/multi-marketplace.md), [multi-shop blueprint (proposal)](docs/MASTER_BLUEPRINT.md).
+- Licensed under the [MIT License](LICENSE).
 
 ## Next steps
 
