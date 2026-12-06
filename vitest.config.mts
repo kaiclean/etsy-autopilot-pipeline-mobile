@@ -13,6 +13,8 @@ export default defineConfig({
       DEMO_MODE: "true",
       PUBLISH_MODE: "dry-run",
       DATABASE_URL: "",
+      BRAIN_VAULT_DIR: path.resolve(import.meta.dirname, "tests/fixtures/brain-vault"),
+      BRAIN_THUMBS_DIR: path.resolve(import.meta.dirname, "tests/fixtures/brain-thumbs"),
     },
   },
 });
