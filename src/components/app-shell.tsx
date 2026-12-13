@@ -1,6 +1,6 @@
 "use client";
 
-import { AlertTriangle, ChartColumnBig, HeartPulse, House, Inbox, LayoutGrid, Package, Power, Receipt, Settings, Workflow, Brain } from "lucide-react";
+import { Camera, AlertTriangle, ChartColumnBig, HeartPulse, House, Inbox, LayoutGrid, Package, Power, Receipt, Settings, Workflow, Brain } from "lucide-react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { DryRunNotice } from "@/lib/operator-mode";
@@ -25,13 +25,14 @@ const MOBILE_TABS = [
   { href: "/pipeline", label: "Pipeline", icon: Workflow },
   { href: "/queue", label: "Queue", icon: Inbox, badge: true },
   { href: "/orders", label: "Orders", icon: Receipt },
-  { href: "/more", label: "More", icon: LayoutGrid, match: ["/more", "/products", "/analytics", "/settings", "/connections", "/catalog-draft", "/brain"] },
+  { href: "/more", label: "More", icon: LayoutGrid, match: ["/more", "/products", "/analytics", "/settings", "/connections", "/catalog-draft", "/brain", "/scanner"] },
 ];
 
 const SIDEBAR = [
   { href: "/", label: "Home", icon: House },
   { href: "/pipeline", label: "Pipeline", icon: Workflow },
   { href: "/queue", label: "Approval queue", icon: Inbox, badge: true },
+  { href: "/scanner", label: "Scan Product", icon: Camera },
   { href: "/products", label: "Products", icon: Package },
   { href: "/orders", label: "Orders", icon: Receipt },
   { href: "/analytics", label: "Analytics", icon: ChartColumnBig },

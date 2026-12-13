@@ -19,7 +19,7 @@ it("reports journal gaps even when the Neon ledger has a newer row", async () =>
   await warnMissingJournalEntries("postgres://unused");
   expect(query).toHaveBeenCalledWith("SELECT created_at FROM drizzle.__drizzle_migrations", [], expect.any(Object));
   expect(warn).toHaveBeenCalledOnce();
-  expect(warn.mock.calls[0][0]).toContain("0034_brain_product_origins, 0035_brain_live_vault");
+  expect(warn.mock.calls[0][0]).toContain(journal.entries.slice(-2).map((entry) => entry.tag).join(", "));
 });
 
 it("is quiet for a complete ledger and warns without leaking query errors", async () => {

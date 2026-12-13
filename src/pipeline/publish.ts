@@ -118,6 +118,13 @@ export const runPublish: StageFn = async (ctx) => {
   let returnedToQueue = 0; // re-validation sent it back for review: a warning, not a broken run
   let skipped = 0;
   for (let l of approved) {
+    // Fail closed even if an unknown product type somehow enters the automation table.
+    if (l.productType !== "digital" && l.productType !== "pod") {
+      const unsupported: never = l.productType;
+      log(`#${l.id} held: unsupported product type ${unsupported}`, "warn");
+      skipped++;
+      continue;
+    }
     if (l.productType === "pod" && l.isDemo && printify.mode === "live") {
       skipped++;
       log(`#${l.id} held: demo artwork cannot create a live supplier product`, "warn");

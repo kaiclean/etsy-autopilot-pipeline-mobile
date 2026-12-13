@@ -1,4 +1,4 @@
-import { ChartColumnBig, ChevronRight, HeartPulse, LogOut, Package, Settings, Brain, Activity } from "lucide-react";
+import { Camera, ChartColumnBig, ChevronRight, HeartPulse, LogOut, Package, Settings, Brain, Activity } from "lucide-react";
 import Link from "next/link";
 import { logout } from "@/app/actions";
 import { PageHeader, Panel } from "@/components/common";
@@ -6,6 +6,7 @@ import { PageHeader, Panel } from "@/components/common";
 export const metadata = { title: "More" };
 
 const LINKS = [
+  { href: "/scanner", label: "Scan Product", desc: "Photograph an item and save a private draft", icon: Camera },
   { href: "/products", label: "Products & listings", desc: "Every draft, live and rejected listing", icon: Package },
   { href: "/brain", label: "OmniGram Brain", desc: "Reel vault, idea approvals, graph and insights", icon: Brain },
   { href: "/analytics", label: "Analytics", desc: "Revenue, profit, niches, costs", icon: ChartColumnBig },

@@ -1,3 +1,4 @@
+import { analyzeCompatible, probeModel } from "./product";
 import { config } from "@/lib/config";
 import { ETSY_LIMITS } from "@/lib/listing-validator";
 import { NICHES } from "@/lib/niches";
@@ -5,7 +6,7 @@ import { PROMISE_RULES } from "@/lib/delivery";
 import { isSafeArtworkUrl } from "@/lib/art-quality";
 import { assertChatInferenceAllowed, assertLocalOllamaModel } from "@/lib/free-mode";
 import type { VisionAssessment } from "@/lib/design-quality";
-import type { ListingBrief, ListingCopy, LLMProvider } from "./types";
+import type { ListingBrief, ListingCopy, LLMProvider, ProductAnalysisInput } from "./types";
 
 export type CompatibleChatOptions = {
   name?: string;
@@ -17,6 +18,15 @@ export type CompatibleChatOptions = {
 };
 
 export class OpenAILLMProvider implements LLMProvider {
+  private endpoint?: Awaited<ReturnType<typeof probeModel>>;
+  async productVersion() {
+    this.endpoint = await probeModel(this.name, this.options);
+    return this.endpoint.version;
+  }
+  async analyzeProduct(input: ProductAnalysisInput) {
+    return analyzeCompatible(input, this.endpoint ?? await probeModel(this.name, this.options), this.name);
+  }
+
   readonly name: string;
   private readonly options?: CompatibleChatOptions;
 

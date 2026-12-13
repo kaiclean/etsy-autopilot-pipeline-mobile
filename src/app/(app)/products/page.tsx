@@ -1,3 +1,4 @@
+import { ScanLink } from "@/components/scanner/shared";
 import { CatalogDraftPanel } from "@/components/catalog-draft-panel";
 import { PageHeader } from "@/components/common";
 import { ProductsList } from "@/components/products/products-list";
@@ -18,6 +19,7 @@ export default async function ProductsPage({ searchParams }: { searchParams: Pro
     <div className="space-y-6">
       <PageHeader
         title="Products"
+        action={<ScanLink />}
         subtitle={`${live} published${awaiting ? ` · ${awaiting} awaiting Etsy id` : ""} · ${listings.length} total · badged by source`}
       />
       <CatalogDraftPanel reviewed={catalogDraft.reviewedByKai} />

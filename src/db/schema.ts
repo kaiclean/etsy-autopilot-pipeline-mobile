@@ -1,3 +1,7 @@
+import { customType, primaryKey } from "drizzle-orm/pg-core";
+import type { ProductAnalysisResult, Draft, errorText } from "@/lib/scanner/contracts";
+import type { pricePhysical, Pricing } from "@/lib/product-pricing";
+
 import type { BrainProductOrigin } from "@/lib/brain/product-origin";
 import { sql } from "drizzle-orm";
 import type { ArtworkProvenance } from "@/lib/artwork-provenance";
@@ -688,3 +692,89 @@ export const brainVaultNotes = pgTable("brain_vault_notes", {
   markdown: text("markdown").notNull(),
   updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
 });
+
+export const productScans = pgTable(
+  "product_scans",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id),
+    status: text("status")
+      .$type<"captured" | "analyzing" | "needs_information" | "ready_for_review" | "draft" | "failed">()
+      .notNull(),
+    modelVersion: text("model_version").notNull(),
+    cacheKey: text("cache_key").notNull(),
+    provider: text("provider").notNull(),
+    model: text("model").notNull(),
+    notes: text("notes").notNull(),
+    language: text("language").$type<"en" | "de">().notNull(),
+    analysis: jsonb("analysis").$type<ProductAnalysisResult>(),
+    draft: jsonb("draft").$type<Draft>(),
+    metrics: jsonb("metrics").$type<Record<string, number>>().notNull().default({}),
+    failure: text("failure").$type<keyof typeof errorText>(),
+    aiCostChf: doublePrecision("ai_cost_chf").notNull().default(0),
+    revision: integer("revision").notNull().default(0),
+    createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),
+    updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+  },
+  (t) => [unique().on(t.shopId, t.cacheKey), index("scans_history_idx").on(t.shopId, t.createdAt)],
+);
+export type Scan = typeof productScans.$inferSelect;
+export const scanImages = pgTable(
+  "product_scan_images",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    scanId: uuid("scan_id")
+      .notNull()
+      .references(() => productScans.id, { onDelete: "cascade" }),
+    position: integer("position").notNull(),
+    fingerprint: text("fingerprint").notNull(),
+  },
+  (t) => [unique().on(t.scanId, t.position), index("scan_fingerprint_idx").on(t.fingerprint)],
+);
+const binary = customType<{ data: Buffer }>({ dataType: () => "bytea" });
+export const scanBytes = pgTable(
+  "private_scan_bytes",
+  {
+    imageId: uuid("image_id")
+      .notNull()
+      .references(() => scanImages.id, { onDelete: "cascade" }),
+    variant: text("variant").notNull(),
+    part: integer("part").notNull(),
+    pixels: binary("pixels").notNull(),
+  },
+  (t) => [primaryKey({ columns: [t.imageId, t.variant, t.part] })],
+);
+export const physicalInventory = pgTable("physical_inventory", {
+  scanId: uuid("scan_id")
+    .primaryKey()
+    .references(() => productScans.id, { onDelete: "cascade" }),
+  quantity: integer("quantity").notNull().default(1),
+  confirmedAttributes: jsonb("confirmed_attributes").$type<Draft["confirmed"]>().notNull(),
+  reviewed: boolean("reviewed").notNull().default(false),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const physicalPricing = pgTable("physical_pricing", {
+  scanId: uuid("scan_id")
+    .primaryKey()
+    .references(() => productScans.id, { onDelete: "cascade" }),
+  currency: text("currency").notNull().default("CHF"),
+  inputs: jsonb("inputs").$type<Pricing>().notNull(),
+  estimate: jsonb("estimate").$type<ReturnType<typeof pricePhysical>>().notNull(),
+  updatedAt: timestamp("updated_at", { withTimezone: true }).notNull().defaultNow(),
+});
+export const scannerRequests = pgTable(
+  "scanner_requests",
+  {
+    shopId: uuid("shop_id")
+      .notNull()
+      .references(() => shops.id),
+    requestId: uuid("request_id").notNull(),
+    scanId: uuid("scan_id")
+      .notNull()
+      .references(() => productScans.id, { onDelete: "cascade" }),
+    result: jsonb("result").$type<{ field: string; value: string | string[] }>(),
+  },
+  (t) => [primaryKey({ columns: [t.shopId, t.requestId] })],
+);

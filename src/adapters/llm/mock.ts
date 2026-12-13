@@ -1,3 +1,4 @@
+import { sampleAnalysis } from "./product";
 import type { Niche } from "@/db/schema";
 import { DIGITAL_FILE_BLURB, defaultDeliverable, leadPhrase, promiseLabels } from "@/lib/delivery";
 import type { ListingBrief, ListingCopy, LLMProvider } from "./types";
@@ -73,6 +74,7 @@ function fitTag(phrase: string) {
 }
 
 export class MockLLMProvider implements LLMProvider {
+  analyzeProduct = sampleAnalysis;
   readonly name = "mock-template";
 
   async assessImage(): Promise<import("@/lib/design-quality").VisionAssessment> {

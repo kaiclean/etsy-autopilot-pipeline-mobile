@@ -1,3 +1,4 @@
+import { ScanLink } from "@/components/scanner/shared";
 import { Activity, ArrowUpRight, ChevronRight, Inbox, ShieldCheck } from "lucide-react";
 import Link from "next/link";
 import { ActivityFeed } from "@/components/activity-feed";
@@ -49,7 +50,7 @@ export default async function HomePage() {
     <div className="space-y-6">
       <div className="relative overflow-hidden rounded-3xl border border-primary/15 bg-gradient-to-br from-card via-card to-primary/[0.09] p-4 shadow-sm md:p-6">
         <div className="pointer-events-none absolute -top-28 right-10 size-72 rounded-full bg-primary/[0.09] blur-3xl" />
-        <div className="relative flex flex-col gap-5 sm:flex-row sm:items-end sm:justify-between">
+        <div className="relative flex flex-col gap-5 lg:flex-row lg:items-end sm:justify-between">
           <div className="min-w-0">
             <div className="mb-2 flex flex-wrap items-center gap-2">
               <span className="inline-flex items-center gap-1.5 rounded-full border border-primary/20 bg-primary/10 px-2.5 py-1 text-[10px] font-bold tracking-[0.12em] text-primary uppercase">
@@ -64,7 +65,7 @@ export default async function HomePage() {
                 : "Your shop is on track. Review performance and keep the pipeline moving."}
             </p>
           </div>
-          <div className="flex shrink-0 items-center gap-2">
+          <div className="flex shrink-0 flex-wrap items-center gap-2">
             <span
               role="status"
               className={`inline-flex h-9 items-center gap-2 rounded-full border px-3 text-xs font-semibold ${
@@ -76,6 +77,7 @@ export default async function HomePage() {
               {systemNeedsAttention ? <Inbox className="size-3.5" /> : <ShieldCheck className="size-3.5" />}
               {systemNeedsAttention ? "Needs a look" : "System healthy"}
             </span>
+            <ScanLink />
             <RunPipelineButton className="hidden md:inline-flex" disabled={data.killSwitch} />
           </div>
         </div>
