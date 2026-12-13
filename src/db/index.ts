@@ -27,15 +27,20 @@ function assertProductionDbConfig() {
   }
 }
 
+export async function migrateNeon(url: string) {
+  const { neon } = await import("@neondatabase/serverless");
+  const { drizzle } = await import("drizzle-orm/neon-http");
+  const { migrate } = await import("drizzle-orm/neon-http/migrator");
+  const db = drizzle(neon(url), { schema });
+  await migrate(db, { migrationsFolder });
+  return db;
+}
+
 async function connect(): Promise<DB> {
   assertProductionDbConfig();
   const url = config.databaseUrl;
   if (url) {
-    const { neon } = await import("@neondatabase/serverless");
-    const { drizzle } = await import("drizzle-orm/neon-http");
-    const { migrate } = await import("drizzle-orm/neon-http/migrator");
-    const db = drizzle(neon(url), { schema });
-    await migrate(db, { migrationsFolder });
+    const db = await migrateNeon(url);
     const { syncShopRegistry } = await import("@/lib/shops");
     await syncShopRegistry(db as unknown as DB);
     return db as unknown as DB;

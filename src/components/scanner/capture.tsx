@@ -292,7 +292,7 @@ export function Capture({
         return;
       }
       const scan = result.scan!;
-      setPhase("Preparing draft");
+      setPhase(provider === "box" ? "Opening queued scan" : "Preparing draft");
       try {
         performance.measure("scanner capture to response", {
           start,

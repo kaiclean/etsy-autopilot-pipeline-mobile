@@ -122,6 +122,9 @@ export async function capture(
       .select()
       .from(scans)
       .where(and(eq(scans.shopId, shop), eq(scans.cacheKey, cacheKey)));
+    // Model identity becomes known only on claim. Coalesce pending uploads
+    // but require an explicit duplicate choice before reusing a finished Mac scan.
+    if (hit && provider === "mac" && hit.analysis && !append) return { duplicate: hit.id };
     if (hit) return { scan: hit, cached: true };
     if (count + photos.length > 6) throw new ScanError("input");
     if (

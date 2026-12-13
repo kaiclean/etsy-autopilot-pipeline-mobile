@@ -1,5 +1,26 @@
 # Physical product scanner
 
+## Railway release and Mac pairing
+
+The owner subsequently requested a Railway rollout. The earlier verification record below describes the feature branch before release. The dashboard uses the HTTPS Mac queue on Railway by default when SCANNER_EXECUTION is unset and SCANNER_ALLOW_CLOUD isn't true. Set SCANNER_EXECUTION=mac to choose it explicitly. This takes precedence over any existing artwork provider. The direct database box remains an optional alternative. Existing automation settings, supplier credentials and publishing schedules are independent.
+
+1. On your Mac, open Ollama. Install a compact local vision model if needed. For example, if available for your Ollama release, use `ollama pull gemma3:4b` then `ollama show gemma3:4b` and confirm vision support. Use Node.js 22 or newer.
+2. Sign into the deployed dashboard on your Mac. Select your shop. Open Scan Product → Connect your Mac → Download Mac worker. The downloaded file is a private credential for seven days. Do not sync, share or commit it. Replace the old copy when renewing.
+3. With the file in Downloads, run the commands below. Stop with Ctrl+C. Use one process only. For occasional use, append `--once` to process at most one pending scan and exit. Continuous polling every 30 seconds may keep Neon awake and use hosting credits. There is no paid inference fallback.
+
+```sh
+chmod 600 ~/Downloads/autopilot-mac.mjs
+node ~/Downloads/autopilot-mac.mjs
+```
+
+The worker selects the smallest installed local vision model up to 6 GiB, or you can set OLLAMA_LOCAL_VISION_MODEL to an exact installed tag. The local model needs Ollama structured output and vision support. The worker connects only to the dashboard over HTTPS and to Ollama on 127.0.0.1. No Git checkout, public Ollama port, Etsy secrets or database URL required. The dashboard holds private photos and notes in Neon. The shop-scoped token grants access to queued analysis photos, notes and job completion only. Changing AUTH_SECRET invalidates all worker downloads and existing login sessions. A leaked download should be treated as a credential incident.
+
+4. On iPhone, open the same shop and upload a photo. History keeps queued photos while the Mac is offline. A claimed scan stores the actual model digest. Completed duplicates require a seller choice. A stalled claim can be retried after four minutes. An older response cannot replace a newer revision. Review the description, material and price before saving. No physical listing submission is available.
+
+Railway runs normal Neon migrations and verifies all six new tables at server startup before traffic switches. Check the deploy log for `Scanner schema ready (6 tables)`. The previous production logs already flagged missing ledger entries 0016 and 0017. Investigate those independently against a database backup before any historical ledger repair. The scanner migration is additive and idempotent. To roll back, stop the Mac worker, restore the previous dashboard deployment (6b712fd) and leave the data in place.
+
+Release checks passed for type generation, typecheck, lint, build, contract and 48 focused tests. An isolated Chromium run verified mobile widths 375, 390, 430 and desktop 1280, a private upload, worker download endpoint, claim, timeout display and cleanup. An isolated Node harness verified local model selection, two images and a repair with mocked HTTP. Real iPhone and Mac hardware remain unverified. The Railway changes also touch .gitignore, next.config.ts, src/db/index.ts, src/instrumentation.ts, src/proxy.ts, src/lib/scanner/mac.ts, src/components/scanner/mac-setup.tsx, workers/box/mac.mjs and tests/scanner-mac.test.ts.
+
 ## Audit and plan
 
 Base main 6b712fd, branch feature/ai-product-scanner. The untouched baseline runs in a separate checkout with the Vitest memory database. Read AGENTS, README and installed Next 16 route handler, client component, dynamic params and proxy body limit guides. The first npm ci lost optional onnxruntime-node at postinstall (two TS2307s in upscale.ts). CI's ONNXRUNTIME_NODE_INSTALL=skip npm ci, next typegen and typecheck passed. Baseline lint passed. Full baseline suite passed 1,080 tests in 109 files (356.19 s).

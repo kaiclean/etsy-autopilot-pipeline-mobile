@@ -41,7 +41,7 @@ export function Editor({ scan, box }: { scan: RecordScan; box: boolean }) {
   const [consent, allow] = useState(false);
   const title = useRef<HTMLInputElement>(null);
   const waiting = scan.status === "captured" || scan.status === "analyzing";
-  const cloud = !["mock-template", "ollama-local"].includes(scan.provider);
+  const cloud = !["mock-template", "ollama-local", "mac"].includes(scan.provider);
   const url = "/" + scan.id;
   const a = scan.analysis;
   const pending = useRef(false);
@@ -209,7 +209,9 @@ export function Editor({ scan, box }: { scan: RecordScan; box: boolean }) {
           {waiting && (
             <Panel className="p-4" role="status">
               {scan.status === "captured"
-                ? "Waiting for analysis"
+                ? scan.provider === "mac"
+                  ? "Saved privately. Waiting for your Mac to connect. You can close this page and come back via Scan history"
+                  : "Waiting for analysis"
                 : "Identifying product, extracting visible characteristics and generating listing"}
               . This page checks every five seconds.
             </Panel>
@@ -234,7 +236,7 @@ export function Editor({ scan, box }: { scan: RecordScan; box: boolean }) {
               </Button>
             </Panel>
           )}
-          {(scan.failure || waiting) && (
+          {(scan.failure || (waiting && scan.status !== "captured")) && (
             <Button
               className="min-h-11"
               disabled={!!busy || (cloud && !consent)}

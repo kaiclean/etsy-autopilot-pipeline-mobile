@@ -13,6 +13,8 @@ export async function proxy(request: NextRequest) {
     pathname.startsWith("/api/media/") ||
     pathname === "/api/webhooks/printify" ||
     pathname === "/api/webhooks/etsy" ||
+    // Only the scoped Mac worker token is accepted here, never a browser cookie.
+    (pathname === "/api/scanner/mac" && request.method === "POST") ||
     // Bearer-token API (OMNIGRAM_API_TOKEN) checked inside the route.
     pathname === "/api/brain/decisions" ||
     pathname === "/api/brain/status" ||

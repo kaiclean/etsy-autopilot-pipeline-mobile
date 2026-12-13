@@ -10,8 +10,17 @@ import { priceInput } from "@/lib/product-pricing";
 import { owned, photoBytes, readScan } from "./store";
 import { attributes, ScanError, validateAnalysis, type ProductAnalysisInput, type Draft } from "./contracts";
 
-export const outbound = () => process.env.SCANNER_EXECUTION === "box" && process.env.AUTOPILOT_BOX_WORKER !== "1";
+// A hosted service cannot reach a Mac over localhost. Never inherit a paid
+// provider from artwork generation when the scanner has no explicit opt-in.
+export const macQueue = () =>
+  process.env.SCANNER_EXECUTION === "mac" ||
+  (!process.env.SCANNER_EXECUTION &&
+    !!process.env.RAILWAY_ENVIRONMENT_ID &&
+    process.env.SCANNER_ALLOW_CLOUD !== "true");
+export const outbound = () =>
+  macQueue() || (process.env.SCANNER_EXECUTION === "box" && process.env.AUTOPILOT_BOX_WORKER !== "1");
 export async function engineFor(shop: Shop, consent: boolean) {
+  if (macQueue()) return { provider: "mac", model: "pending", version: "pending" };
   if (outbound()) {
     const model = process.env.OLLAMA_LOCAL_VISION_MODEL;
     const version = process.env.SCANNER_MODEL_DIGEST;
@@ -130,7 +139,10 @@ async function runVision(
 export async function analyze(db: DB, scan: Scan, engine: Engine, signal: AbortSignal, retry = false) {
   if (!engine.client) {
     if (!retry) return scan;
-    if (scan.provider !== engine.provider || scan.modelVersion !== engine.version || scan.model !== engine.model)
+    if (
+      scan.provider !== engine.provider ||
+      (engine.provider !== "mac" && (scan.modelVersion !== engine.version || scan.model !== engine.model))
+    )
       throw new ScanError("unsupported");
     const [queued] = await db
       .update(scans)
@@ -169,46 +181,49 @@ export async function analyze(db: DB, scan: Scan, engine: Engine, signal: AbortS
   const fence = and(key, eq(scans.revision, claimed.revision));
   try {
     const analysis = await runVision(db, claimed, engine, signal);
-    const inferenceMs = Date.now() - start;
-    const copy = {
-      title: analysis.listing.title,
-      description: analysis.listing.description,
-      tags: analysis.listing.tags,
-    };
-    const draft: Draft = scan.draft
-      ? {
-          ...scan.draft,
-          confirmed: {
-            ...scan.draft.confirmed,
-            eligible: false,
-            answers: analysis.sellerQuestions.map((q) => {
-              const index =
-                scan.analysis?.sellerQuestions.findIndex(
-                  (old) => old.field === q.field && old.question === q.question,
-                ) ?? -1;
-              return scan.draft?.confirmed.answers[index] ?? "";
-            }),
-          },
-        }
-      : { copy, quantity: 1, confirmed: attributes.parse({}), pricing: priceInput.parse({}) };
-    const [saved] = await db
-      .update(scans)
-      .set({
-        analysis,
-        draft,
-        status: "needs_information",
-        updatedAt: new Date(),
-        metrics: { ...scan.metrics, inferenceMs, listingInclusiveMs: inferenceMs, analysisTotalMs: Date.now() - start },
-      })
-      .where(fence)
-      .returning();
-    if (!saved) throw new ScanError("stale", 409);
-    return saved;
+    return await finishAnalysis(db, claimed, analysis, start);
   } catch (e) {
     const error = e instanceof ScanError ? e : new ScanError("internal", 500);
     await db.update(scans).set({ status: "failed", failure: error.code, updatedAt: new Date() }).where(fence);
     throw error;
   }
+}
+export async function finishAnalysis(db: DB, scan: Scan, analysis: ReturnType<typeof validateAnalysis>, start: number) {
+  const inferenceMs = Math.max(0, Date.now() - start);
+  const fence = and(owned(scan.shopId, scan.id), eq(scans.status, "analyzing"), eq(scans.revision, scan.revision));
+  const copy = {
+    title: analysis.listing.title,
+    description: analysis.listing.description,
+    tags: analysis.listing.tags,
+  };
+  const draft: Draft = scan.draft
+    ? {
+        ...scan.draft,
+        confirmed: {
+          ...scan.draft.confirmed,
+          eligible: false,
+          answers: analysis.sellerQuestions.map((q) => {
+            const index =
+              scan.analysis?.sellerQuestions.findIndex((old) => old.field === q.field && old.question === q.question) ??
+              -1;
+            return scan.draft?.confirmed.answers[index] ?? "";
+          }),
+        },
+      }
+    : { copy, quantity: 1, confirmed: attributes.parse({}), pricing: priceInput.parse({}) };
+  const [saved] = await db
+    .update(scans)
+    .set({
+      analysis,
+      draft,
+      status: "needs_information",
+      updatedAt: new Date(),
+      metrics: { ...scan.metrics, inferenceMs, listingInclusiveMs: inferenceMs, analysisTotalMs: Date.now() - start },
+    })
+    .where(fence)
+    .returning();
+  if (!saved) throw new ScanError("stale", 409);
+  return saved;
 }
 export async function regenerate(
   db: DB,

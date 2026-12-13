@@ -1,6 +1,7 @@
 import { getDb } from "@/db";
 import { resolveRequestShop } from "@/lib/shops";
-import { outbound } from "@/lib/scanner/inference";
+import { MacSetup } from "@/components/scanner/mac-setup";
+import { outbound, macQueue } from "@/lib/scanner/inference";
 import { Capture } from "@/components/scanner/capture";
 import { HistoryLink } from "@/components/scanner/shared";
 export const metadata = { title: "Scan Product" };
@@ -13,6 +14,7 @@ export default async function Scanner() {
         <h1 className="text-2xl font-semibold tracking-tight">Scan Product</h1>
         <HistoryLink />
       </div>
+      {macQueue() && <MacSetup />}
       <Capture language={shop.locale.startsWith("de") ? "de" : "en"} provider={provider} />
     </div>
   );

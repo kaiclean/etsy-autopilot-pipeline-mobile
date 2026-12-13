@@ -9,6 +9,8 @@ import { ScanError, draftSchema } from "./contracts";
 import { allowed, analyze, engineFor, regenerate } from "./inference";
 import { capture, history, photoBytes, readScan, removeScan, saveDraft } from "./store";
 
+import { work, workerShop, downloadWorker } from "./mac";
+
 const buckets = new Map<string, { until: number; used: number }>();
 function limit(key: string, max: number) {
   const now = Date.now();
@@ -26,13 +28,25 @@ const captureSchema = z.strictObject({
   consent: z.boolean().default(false),
 });
 async function dispatch(req: NextRequest, path: string[], signal: AbortSignal) {
+  if (path.length === 1 && path[0] === "mac" && req.method === "POST") {
+    const shop = workerShop(req.headers.get("authorization"));
+    limit(shop + "worker", 30);
+    const size = Number(req.headers.get("content-length"));
+    if (!Number.isSafeInteger(size) || size <= 0 || size > 128 * 1024) throw new ScanError("size", 413);
+    if (!req.headers.get("content-type")?.startsWith("application/json")) throw new ScanError("input", 400);
+    return work(shop, await req.json());
+  }
   if (!(await verifySessionToken(req.cookies.get(SESSION_COOKIE)?.value, config.authSecret)))
     throw new ScanError("auth", 401);
   const method = req.method;
   const get = method === "GET";
   const upload = method === "POST" && path[0] === "analyze";
   if (!get) {
-    const origin = new URL(process.env.APP_URL || req.url).origin;
+    const railway = process.env.RAILWAY_PUBLIC_DOMAIN;
+    const origin =
+      railway && req.headers.get("origin") === "https://" + railway
+        ? "https://" + railway
+        : new URL(process.env.APP_URL || req.url).origin;
     if (req.headers.get("origin") !== origin || req.headers.get("sec-fetch-site") === "cross-site")
       throw new ScanError("origin", 403);
     if (method !== "DELETE") {
@@ -49,6 +63,8 @@ async function dispatch(req: NextRequest, path: string[], signal: AbortSignal) {
   if (cookie && cookie !== shop.id) throw new ScanError("missing", 404);
   limit(shop.id + (get ? "read" : "write"), get ? 360 : 60);
   const [id, action, variant, position] = path;
+  if (method === "POST" && id === "mac-download" && path.length === 1)
+    return downloadWorker(shop.id, req.headers.get("origin")!);
   if (!id && get)
     return history(
       db,
@@ -148,7 +164,7 @@ export async function scannerApi(req: NextRequest, { params }: { params: Promise
   response.headers.set("Cache-Control", "private, no-store");
   response.headers.set("X-Content-Type-Options", "nosniff");
   response.headers.set("X-Request-ID", correlation);
-  if (req.method !== "GET" || code)
+  if ((req.method !== "GET" && path[0] !== "mac") || code)
     console.info(
       JSON.stringify({
         event: "scanner",
