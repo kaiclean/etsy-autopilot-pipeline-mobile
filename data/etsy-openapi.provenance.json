@@ -1,12 +1,9 @@
 {
   "source": "https://www.etsy.com/openapi/generated/oas/3.0.0.json",
-  "retrievedAt": "2026-10-05T16:58:26.138Z",
-  "mirror": "https://raw.githubusercontent.com/profplum700/etsy-v3-api-client/7ca3ebbb921a00feb74049af377f8f8eac756975/spec/etsy-openapi.json",
-  "sha256": "b993d52f46afdf87f7687dc6ff8885f2b012589f9b123e1faf14cc54ee73a9ef",
-  "reviewedAt": "2026-10-15",
+  "retrievedAt": "2026-12-22T00:17:42.360Z",
+  "sha256": "9b068784435775a6318de5f1e3d68587e2c16bb6a96cdab3c78b3c697712eafe",
+  "reviewedAt": "2026-12-22",
   "limitations": [
-    "The canonical Etsy URL was unavailable in the implementation environment.",
-    "This is a pinned third-party mirror of Etsy's specification, not a claim of live schema freshness.",
     "Receipt addresses, email, gift messages, descriptions, and contact details are not persisted by the integration.",
     "Listing views are not declared in this schema; absent metrics must remain unavailable.",
     "Webhook signature verification remains disabled pending current official documentation and a verified portal delivery."
