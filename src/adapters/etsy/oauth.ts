@@ -1,4 +1,5 @@
 import { config } from "@/lib/config";
+import { assertAllowedEtsyFetch } from "@/lib/etsy-host-guard";
 import type { EtsyTokens } from "@/lib/settings";
 
 export const ETSY_SCOPES = ["listings_r", "listings_w", "transactions_r", "shops_r"];
@@ -31,6 +32,7 @@ export function buildAuthorizeUrl(opts: { challenge: string; state: string; redi
 }
 
 async function tokenRequest(body: Record<string, string>): Promise<EtsyTokens> {
+  assertAllowedEtsyFetch(TOKEN_URL);
   const res = await fetch(TOKEN_URL, {
     method: "POST",
     headers: { "Content-Type": "application/x-www-form-urlencoded" },
