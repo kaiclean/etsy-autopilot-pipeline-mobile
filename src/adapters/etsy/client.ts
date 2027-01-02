@@ -1,6 +1,7 @@
 import { loadArtworkBytes, ownMediaKey, renderArtworkPreview, isPreviewUrl } from "@/lib/artwork-source";
 import { inspectArtwork } from "@/lib/artwork-codec";
 import { config } from "@/lib/config";
+import { assertAllowedEtsyFetch } from "@/lib/etsy-host-guard";
 import { describeFetchError } from "@/lib/http-error";
 import { localAssetPng } from "@/lib/png";
 import type { EtsyTokens } from "@/lib/settings";
@@ -146,9 +147,11 @@ export class EtsyLiveClient implements EtsyAdapter {
     }
     const png = localAssetPng(url);
     if (png) return new Blob([new Uint8Array(png)], { type: "image/png" });
+    const target = sameHostLoopback(url);
+    assertAllowedEtsyFetch(target);
     let res: Response;
     try {
-      res = await fetch(sameHostLoopback(url));
+      res = await fetch(target);
     } catch (error) {
       throw describeFetchError(error, `Could not download asset ${url}`);
     }
